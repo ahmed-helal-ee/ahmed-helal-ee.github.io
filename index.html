@@ -672,10 +672,37 @@
 })();
 </script>
 <script>
-/* Portfolio visit ping: tells Ahmed (Helal Tools app Inbox) when someone opens the site. */
+/* Portfolio visit ping: tells Ahmed (Helal Tools app Inbox) when someone opens the site.
+ * v1.14: a refresh in the same tab session is NOT a new visit (sessionStorage
+ * flag), and each browser gets a persistent random visitor id (localStorage)
+ * so the backend/app can tell a first visit from a repeat visit. The id names
+ * no person — it only groups repeat visits from the same browser. */
 (function () {
+  function newVisitorId() {
+    try {
+      var a = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(a);
+        var hex = [];
+        for (var i = 0; i < 16; i++) hex.push(('0' + a[i].toString(16)).slice(-2));
+        return 'v-' + hex.join('');
+      }
+    } catch (e) {}
+    return 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + '-' + Math.random().toString(36).slice(2, 10);
+  }
   function ping() {
     try {
+      // Same tab session (refresh / still on the page) -> not a new visit.
+      if (window.sessionStorage && sessionStorage.getItem('helal-visit-sent')) return;
+      var vid = null;
+      try {
+        vid = localStorage.getItem('helal-visitor-id');
+        if (!vid) {
+          vid = newVisitorId();
+          localStorage.setItem('helal-visitor-id', vid);
+        }
+      } catch (e2) {}
+      if (window.sessionStorage) sessionStorage.setItem('helal-visit-sent', '1');
       var now = new Date();
       var time = now.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       var from = document.referrer ? document.referrer : 'direct link';
@@ -683,7 +710,7 @@
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ sender: 'Portfolio Visit', text: 'Someone opened your portfolio — ' + time + ' (Cairo). From: ' + from })
+        body: JSON.stringify({ sender: 'Portfolio Visit', visitorId: vid, text: 'Someone opened your portfolio — ' + time + ' (Cairo). From: ' + from })
       }).catch(function () {});
     } catch (e) {}
   }
