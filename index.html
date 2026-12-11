@@ -131,7 +131,7 @@
   @media(max-width:900px){.proj-grid{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:560px){.proj-grid{grid-template-columns:1fr}}
   .proj{display:flex;flex-direction:column;padding:22px;text-decoration:none;transition:transform .15s ease, border-color .15s ease}
-  a.proj:hover{transform:translateY(-3px);border-color:color-mix(in srgb, var(--gold) 55%, var(--line))}
+  .proj:hover{transform:translateY(-3px);border-color:color-mix(in srgb, var(--gold) 55%, var(--line))}
   .proj-icon{width:44px;height:44px;border-radius:11px;background:var(--navy);display:grid;place-items:center;margin-bottom:14px}
   @media (prefers-color-scheme: dark){.proj-icon{background:#101d33}}
   .proj-icon svg{color:#e8c832}
@@ -333,52 +333,58 @@
   </section>
 
   <section id="work">
-    <div class="sec-head"><span class="sec-num">03</span><h2 data-i18n="work-h">Work Samples</h2></div>
+    <div class="sec-head"><span class="sec-num">03</span><h2 data-i18n="work-h">Work Samples</h2><p data-i18n="work-note">Every project opens in Google Drive</p></div>
     <div class="proj-grid">
 
-      <div class="card proj featured">
+      <a class="card proj featured" href="https://drive.google.com/drive/folders/18Xof0SAYXSbeEjQcLg6vfa_prcWo-L7L" target="_blank" rel="noopener">
         <span class="proj-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>
         <span>
           <span class="cat" style="color:#e8c832" data-i18n="feat-cat">Full Portfolio</span>
           <h3 data-i18n="feat-h">Work Samples — Complete Folder</h3>
           <p data-i18n="feat-p">All projects, drawings, and documents in one place — the complete Ahmed Mohamed Abdelrahman work samples library.</p>
+          <span class="open"><span data-i18n="feat-open">Open the full folder</span> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
         </span>
-      </div>
+      </a>
 
-      <div class="card proj">
+      <a class="card proj" href="https://drive.google.com/drive/folders/17_ZDvNKq0JqTA5c7hzYaZGIdFr38wNuT" target="_blank" rel="noopener">
         <span class="proj-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span>
         <span class="cat" data-i18n="cv-cat">Document</span>
         <h3 data-i18n="cv-h">Curriculum Vitae</h3>
         <p data-i18n="cv-p">My full CV — experience, education, skills, and project history in one document.</p>
-      </div>
+        <span class="open"><span data-i18n="open-drive">Open in Drive</span> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+      </a>
 
-      <div class="card proj">
+      <a class="card proj" href="https://drive.google.com/drive/folders/1NcDnwmQUwhqOV6ZuwbTK_CMAtyScz0Zp" target="_blank" rel="noopener">
         <span class="proj-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-4h6v4M9 11h.01M15 11h.01M12 14h.01"/></svg></span>
         <span class="cat" data-i18n="nub-cat">Hospitality · Ceiling Design</span>
         <h3 data-i18n="nub-h">Nubian Hotels — Draft Ceiling</h3>
         <p data-i18n="nub-p">Draft ceiling layout work for the Nubian Hotels project — reflected ceiling coordination with electrical services.</p>
-      </div>
+        <span class="open"><span data-i18n="open-drive">Open in Drive</span> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+      </a>
 
-      <div class="card proj">
+      <a class="card proj" href="https://drive.google.com/drive/folders/1kd4E8_Yn-RDcsizA1_CYX25aMfPxDcbJ" target="_blank" rel="noopener">
         <span class="proj-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20 9 4M20 20 15 4M12 8v2M12 13v2M12 18v1"/></svg></span>
         <span class="cat" data-i18n="masar-cat">Mega Project · New Capital</span>
         <h3 data-i18n="masar-h">Al Masar — New Administrative Capital</h3>
         <p data-i18n="masar-p">المسار — Electrical work for the Al Masar project in Egypt's New Administrative Capital, from my time at Nassar Consultancy Group.</p>
-      </div>
+        <span class="open"><span data-i18n="open-drive">Open in Drive</span> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+      </a>
 
-      <div class="card proj">
+      <a class="card proj" href="https://drive.google.com/drive/folders/1E9h7h72Msbz2091QMD_DCqU6gUqHtEGL" target="_blank" rel="noopener">
         <span class="proj-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg></span>
         <span class="cat" data-i18n="fin-cat">Final Project</span>
         <h3 data-i18n="fin-h">Final Project — Ahmed Helal</h3>
         <p data-i18n="fin-p">My final project work — complete electrical design package and drawings.</p>
-      </div>
+        <span class="open"><span data-i18n="open-drive">Open in Drive</span> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+      </a>
 
-      <div class="card proj">
+      <a class="card proj" href="https://drive.google.com/drive/folders/1omOeD4gYLSBYulgY8ai0w2t8OqmtLMEk" target="_blank" rel="noopener">
         <span class="proj-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M10 7h4M10 11h4M10 15h4"/></svg></span>
         <span class="cat" data-i18n="adm-cat">Administrative Building</span>
         <h3 data-i18n="adm-h">Administration Building</h3>
         <p data-i18n="adm-p">Electrical design and drawings for an administration building project.</p>
-      </div>
+        <span class="open"><span data-i18n="open-drive">Open in Drive</span> <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+      </a>
 
     </div>
   </section>
