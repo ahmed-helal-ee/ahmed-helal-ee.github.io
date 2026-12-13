@@ -192,6 +192,18 @@
   .c-item .ic{width:40px;height:40px;border-radius:10px;background:rgba(232,200,50,.16);color:#e8c832;display:grid;place-items:center;flex:none}
   .c-item small{display:block;color:#c9b896;font-size:12px;font-family:"IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
   .c-item strong{font-size:14.5px;word-break:break-all}
+  /* Contact form: visitor message -> Helal Tools app Inbox (same backend as visit ping) */
+  .contact-form{margin-top:18px;border-top:1px solid rgba(255,255,255,.14);padding-top:18px}
+  .contact-form h3{margin:0 0 4px;font-size:16px;color:#fff}
+  .contact-form>p{margin:0 0 14px;color:#d8cbb2;font-size:13.5px}
+  .contact-form label{display:block;font-size:12.5px;font-weight:600;color:#e8c832;margin:0 0 6px}
+  .contact-form input,.contact-form textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22);border-radius:10px;color:#fff;font:inherit;font-size:14px;padding:11px 13px;margin-bottom:12px}
+  .contact-form textarea{min-height:96px;resize:vertical}
+  .contact-form input::placeholder,.contact-form textarea::placeholder{color:rgba(255,255,255,.45)}
+  .contact-form input:focus,.contact-form textarea:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:transparent}
+  .contact-form button{border:0;background:var(--gold);color:#1c1206;font:inherit;font-weight:700;font-size:14.5px;padding:12px 22px;border-radius:999px;cursor:pointer}
+  .contact-form button:disabled{opacity:.55;cursor:default}
+  .contact-form .form-status{margin:10px 0 0;font-size:13.5px;color:#e8c832;min-height:18px}
   footer{padding:34px 20px 44px;text-align:center;color:var(--muted);font-size:13px}
   footer .mono{font-size:12px}
   @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}.btn,.proj{transition:none}}
@@ -528,6 +540,16 @@
           <span><small>Google Drive</small><strong data-i18n="c-drive">All Work Samples</strong></span>
         </a>
       </div>
+      <form class="contact-form" id="contactForm" novalidate>
+        <h3 data-i18n="cf-h">Send me a message</h3>
+        <p data-i18n="cf-p">Write your message below and it will reach me directly on my app. Your name is optional.</p>
+        <label for="cfName" data-i18n="cf-name-l">Your name (optional)</label>
+        <input id="cfName" name="name" type="text" maxlength="80" autocomplete="name" data-i18n-ph="cf-name-ph" placeholder="Your name (optional)">
+        <label for="cfMsg" data-i18n="cf-msg-l">Your message</label>
+        <textarea id="cfMsg" name="message" maxlength="1000" data-i18n-ph="cf-msg-ph" placeholder="Write your message..."></textarea>
+        <button type="submit" id="cfSend" data-i18n="cf-send">Send Message</button>
+        <p class="form-status" id="cfStatus" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </section>
 
@@ -645,12 +667,24 @@
     "c-mail":"البريد الإلكتروني",
     "c-name":"أحمد هلال",
     "c-drive":"كل نماذج الأعمال",
+    "cf-h":"ابعتلي رسالة",
+    "cf-p":"اكتب رسالتك تحت وهتوصلي مباشرة على التطبيق. اسمك اختياري.",
+    "cf-name-l":"اسمك (اختياري)",
+    "cf-name-ph":"اسمك (اختياري)",
+    "cf-msg-l":"رسالتك",
+    "cf-msg-ph":"اكتب رسالتك...",
+    "cf-send":"إرسال الرسالة",
     "footer-1":"أحمد محمد عبد الرحمن هلال — مهندس كهرباء · الإسماعيلية، مصر"
   };
   var enCache = {};
   var nodes = document.querySelectorAll("[data-i18n]");
   for (var i = 0; i < nodes.length; i++) {
     enCache[nodes[i].getAttribute("data-i18n")] = nodes[i].innerHTML;
+  }
+  var phCache = {};
+  var phNodes = document.querySelectorAll("[data-i18n-ph]");
+  for (var j = 0; j < phNodes.length; j++) {
+    phCache[phNodes[j].getAttribute("data-i18n-ph")] = phNodes[j].getAttribute("placeholder");
   }
   var btnEn = document.getElementById("langEn");
   var btnAr = document.getElementById("langAr");
@@ -660,6 +694,11 @@
       var k = nodes[i].getAttribute("data-i18n");
       if (ar && AR[k] !== undefined) nodes[i].innerHTML = AR[k];
       else if (enCache[k] !== undefined) nodes[i].innerHTML = enCache[k];
+    }
+    for (var j = 0; j < phNodes.length; j++) {
+      var pk = phNodes[j].getAttribute("data-i18n-ph");
+      if (ar && AR[pk] !== undefined) phNodes[j].setAttribute("placeholder", AR[pk]);
+      else if (phCache[pk] !== undefined) phNodes[j].setAttribute("placeholder", phCache[pk]);
     }
     document.documentElement.lang = ar ? "ar" : "en";
     document.documentElement.dir = ar ? "rtl" : "ltr";
@@ -718,6 +757,65 @@
   }
   if (document.readyState === 'complete') ping();
   else window.addEventListener('load', ping);
+})();
+</script>
+<script>
+/* Portfolio contact form: a visitor writes a message (name optional) and it
+ * is posted to the same Helal Tools chat backend as the visit ping, so it
+ * lands in Ahmed's app Inbox as sender "Portfolio Contact" with a push.
+ * No backend change needed: the store path is sender-agnostic.
+ * Small spam guard: one message per browser per minute (localStorage). */
+(function () {
+  var CHAT_URL = 'https://script.google.com/macros/s/AKfycbxpJzixzrN1bN9QZD0TXH0NwmoLUtzzGLRV_4dnX-HTe79IYq4lUG_FrvkVWL89PmH4NA/exec';
+  var form = document.getElementById('contactForm');
+  if (!form) return;
+  var nameEl = document.getElementById('cfName');
+  var msgEl = document.getElementById('cfMsg');
+  var sendBtn = document.getElementById('cfSend');
+  var statusEl = document.getElementById('cfStatus');
+  var STR = {
+    en: {
+      empty: 'Please write your message first.',
+      wait: 'You just sent a message — please wait a minute before sending another.',
+      sending: 'Sending...',
+      sent: 'Message sent — thank you! I will get back to you soon.',
+      error: "Couldn't send your message. Please try again or reach me by email."
+    },
+    ar: {
+      empty: 'اكتب رسالتك الأول.',
+      wait: 'بعت رسالة من شوية — استنى دقيقة قبل ما تبعت تانية.',
+      sending: 'جارٍ الإرسال...',
+      sent: 'تم إرسال رسالتك — شكرًا! هرد عليك قريب.',
+      error: 'تعذر إرسال الرسالة. حاول مرة أخرى أو راسلني بالإيميل.'
+    }
+  };
+  function lang() { return document.documentElement.lang === 'ar' ? 'ar' : 'en'; }
+  function setStatus(key) { statusEl.textContent = STR[lang()][key] || ''; }
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = msgEl.value.trim();
+    if (!msg) { setStatus('empty'); msgEl.focus(); return; }
+    try {
+      var last = Number(localStorage.getItem('helal-contact-last') || 0);
+      if (Date.now() - last < 60000) { setStatus('wait'); return; }
+    } catch (e) {}
+    var name = nameEl.value.trim();
+    var text = (name ? 'From: ' + name + '\n' : '') + msg;
+    sendBtn.disabled = true;
+    setStatus('sending');
+    fetch(CHAT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ sender: 'Portfolio Contact', text: text.slice(0, 2000) })
+    }).then(function () {
+      try { localStorage.setItem('helal-contact-last', String(Date.now())); } catch (e2) {}
+      form.reset();
+      setStatus('sent');
+    }).catch(function () {
+      setStatus('error');
+    }).finally(function () { sendBtn.disabled = false; });
+  });
 })();
 </script>
 </body>
