@@ -542,11 +542,7 @@
       </div>
       <form class="contact-form" id="contactForm" novalidate>
         <h3 data-i18n="cf-h">Send me a message</h3>
-        <p data-i18n="cf-p">Write your message below and it will reach me directly on my app. Your name is optional.</p>
-        <label for="cfName" data-i18n="cf-name-l">Your name (optional)</label>
-        <input id="cfName" name="name" type="text" maxlength="80" autocomplete="name" data-i18n-ph="cf-name-ph" placeholder="Your name (optional)">
-        <label for="cfMsg" data-i18n="cf-msg-l">Your message</label>
-        <textarea id="cfMsg" name="message" maxlength="1000" data-i18n-ph="cf-msg-ph" placeholder="Write your message..."></textarea>
+        <textarea id="cfMsg" name="message" maxlength="1000" data-i18n-ph="cf-msg-ph" placeholder="Write your message..." aria-label="Your message"></textarea>
         <button type="submit" id="cfSend" data-i18n="cf-send">Send Message</button>
         <p class="form-status" id="cfStatus" role="status" aria-live="polite"></p>
       </form>
@@ -668,10 +664,6 @@
     "c-name":"أحمد هلال",
     "c-drive":"كل نماذج الأعمال",
     "cf-h":"ابعتلي رسالة",
-    "cf-p":"اكتب رسالتك تحت وهتوصلي مباشرة على التطبيق. اسمك اختياري.",
-    "cf-name-l":"اسمك (اختياري)",
-    "cf-name-ph":"اسمك (اختياري)",
-    "cf-msg-l":"رسالتك",
     "cf-msg-ph":"اكتب رسالتك...",
     "cf-send":"إرسال الرسالة",
     "footer-1":"أحمد محمد عبد الرحمن هلال — مهندس كهرباء · الإسماعيلية، مصر"
@@ -760,16 +752,16 @@
 })();
 </script>
 <script>
-/* Portfolio contact form: a visitor writes a message (name optional) and it
- * is posted to the same Helal Tools chat backend as the visit ping, so it
- * lands in Ahmed's app Inbox as sender "Portfolio Contact" with a push.
+/* Portfolio contact form: a visitor writes a message and it is posted to
+ * the same Helal Tools chat backend as the visit ping, so it lands in
+ * Ahmed's app Inbox as sender "Portfolio Contact" with a push.
+ * Message only — no name field (Ahmed, 2026-12-13).
  * No backend change needed: the store path is sender-agnostic.
  * Small spam guard: one message per browser per minute (localStorage). */
 (function () {
   var CHAT_URL = 'https://script.google.com/macros/s/AKfycbxpJzixzrN1bN9QZD0TXH0NwmoLUtzzGLRV_4dnX-HTe79IYq4lUG_FrvkVWL89PmH4NA/exec';
   var form = document.getElementById('contactForm');
   if (!form) return;
-  var nameEl = document.getElementById('cfName');
   var msgEl = document.getElementById('cfMsg');
   var sendBtn = document.getElementById('cfSend');
   var statusEl = document.getElementById('cfStatus');
@@ -799,8 +791,7 @@
       var last = Number(localStorage.getItem('helal-contact-last') || 0);
       if (Date.now() - last < 60000) { setStatus('wait'); return; }
     } catch (e) {}
-    var name = nameEl.value.trim();
-    var text = (name ? 'From: ' + name + '\n' : '') + msg;
+    var text = msg;
     sendBtn.disabled = true;
     setStatus('sending');
     fetch(CHAT_URL, {
