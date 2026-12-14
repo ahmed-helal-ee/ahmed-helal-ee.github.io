@@ -542,6 +542,8 @@
       </div>
       <form class="contact-form" id="contactForm" novalidate>
         <h3 data-i18n="cf-h">Send me a message</h3>
+        <label for="cfName" data-i18n="cf-name-l">Your name (optional)</label>
+        <input id="cfName" name="name" type="text" maxlength="80" data-i18n-ph="cf-name-ph" placeholder="Your name" aria-label="Your name (optional)" autocomplete="name">
         <textarea id="cfMsg" name="message" maxlength="1000" data-i18n-ph="cf-msg-ph" placeholder="Write your message..." aria-label="Your message"></textarea>
         <button type="submit" id="cfSend" data-i18n="cf-send">Send Message</button>
         <p class="form-status" id="cfStatus" role="status" aria-live="polite"></p>
@@ -664,6 +666,8 @@
     "c-name":"أحمد هلال",
     "c-drive":"كل نماذج الأعمال",
     "cf-h":"ابعتلي رسالة",
+    "cf-name-l":"اسمك (اختياري)",
+    "cf-name-ph":"اسمك",
     "cf-msg-ph":"اكتب رسالتك...",
     "cf-send":"إرسال الرسالة",
     "footer-1":"أحمد محمد عبد الرحمن هلال — مهندس كهرباء · الإسماعيلية، مصر"
@@ -755,13 +759,15 @@
 /* Portfolio contact form: a visitor writes a message and it is posted to
  * the same Helal Tools chat backend as the visit ping, so it lands in
  * Ahmed's app Inbox as sender "Portfolio Contact" with a push.
- * Message only — no name field (Ahmed, 2026-12-13).
+ * Name is optional (Ahmed, 2026-12-14): if given, it is prefixed as
+ * "From: <name>" on the message text.
  * No backend change needed: the store path is sender-agnostic.
  * Small spam guard: one message per browser per minute (localStorage). */
 (function () {
   var CHAT_URL = 'https://script.google.com/macros/s/AKfycbxpJzixzrN1bN9QZD0TXH0NwmoLUtzzGLRV_4dnX-HTe79IYq4lUG_FrvkVWL89PmH4NA/exec';
   var form = document.getElementById('contactForm');
   if (!form) return;
+  var nameEl = document.getElementById('cfName');
   var msgEl = document.getElementById('cfMsg');
   var sendBtn = document.getElementById('cfSend');
   var statusEl = document.getElementById('cfStatus');
@@ -792,6 +798,8 @@
       if (Date.now() - last < 60000) { setStatus('wait'); return; }
     } catch (e) {}
     var text = msg;
+    var name = nameEl ? nameEl.value.trim() : '';
+    if (name) text = 'From: ' + name + '\n' + msg;
     sendBtn.disabled = true;
     setStatus('sending');
     fetch(CHAT_URL, {
