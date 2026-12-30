@@ -545,6 +545,10 @@
         <h3 data-i18n="cf-h">Send me a message</h3>
         <label for="cfName" data-i18n="cf-name-l">Your name (optional)</label>
         <input id="cfName" name="name" type="text" maxlength="80" data-i18n-ph="cf-name-ph" placeholder="Your name" aria-label="Your name (optional)" autocomplete="name">
+        <label for="cfEmail" data-i18n="cf-email-l">Your email (optional — so I can reply)</label>
+        <input id="cfEmail" name="email" type="email" maxlength="120" data-i18n-ph="cf-email-ph" placeholder="Your email" autocomplete="email">
+        <label for="cfImage" data-i18n="cf-image-l">Attach a picture (optional, max 5 MB)</label>
+        <input id="cfImage" name="image" type="file" accept="image/*">
         <textarea id="cfMsg" name="message" maxlength="1000" data-i18n-ph="cf-msg-ph" placeholder="Write your message..." aria-label="Your message"></textarea>
         <button type="submit" id="cfSend" data-i18n="cf-send">Send Message</button>
         <p class="form-status" id="cfStatus" role="status" aria-live="polite"></p>
@@ -669,6 +673,9 @@
     "cf-h":"ابعتلي رسالة",
     "cf-name-l":"اسمك (اختياري)",
     "cf-name-ph":"اسمك",
+    "cf-email-l":"بريدك الإلكتروني (اختياري — عشان أرد عليك)",
+    "cf-email-ph":"بريدك الإلكتروني",
+    "cf-image-l":"أرفق صورة (اختياري، حد أقصى 5 ميجا)",
     "cf-msg-ph":"اكتب رسالتك...",
     "cf-send":"إرسال الرسالة",
     "footer-1":"أحمد محمد عبد الرحمن هلال — مهندس كهرباء · الإسماعيلية، مصر"
@@ -770,11 +777,15 @@
   if (!form) return;
   var nameEl = document.getElementById('cfName');
   var msgEl = document.getElementById('cfMsg');
+  var emailEl = document.getElementById('cfEmail');
+  var imageEl = document.getElementById('cfImage');
   var sendBtn = document.getElementById('cfSend');
   var statusEl = document.getElementById('cfStatus');
   var STR = {
     en: {
       empty: 'Please write your message first.',
+      badEmail: 'Please enter a valid email address (or leave it empty).',
+      imageTooBig: 'The picture is too large — max 5 MB.',
       wait: 'You just sent a message — please wait a minute before sending another.',
       sending: 'Sending...',
       sent: 'Message sent — thank you! I will get back to you soon.',
@@ -782,6 +793,8 @@
     },
     ar: {
       empty: 'اكتب رسالتك الأول.',
+      badEmail: 'اكتب إيميل صحيح (أو سيب الخانة فاضية).',
+      imageTooBig: 'الصورة كبيرة أوي — الحد الأقصى 5 ميجا.',
       wait: 'بعت رسالة من شوية — استنى دقيقة قبل ما تبعت تانية.',
       sending: 'جارٍ الإرسال...',
       sent: 'تم إرسال رسالتك — شكرًا! هرد عليك قريب.',
@@ -798,23 +811,41 @@
       var last = Number(localStorage.getItem('helal-contact-last') || 0);
       if (Date.now() - last < 60000) { setStatus('wait'); return; }
     } catch (e) {}
-    var text = msg;
+    var email = emailEl.value.trim();
+    if (email && email.indexOf('@') === -1) { setStatus('badEmail'); emailEl.focus(); return; }
+    var file = imageEl.files && imageEl.files[0];
+    if (file && file.size > 5 * 1024 * 1024) { setStatus('imageTooBig'); return; }
+    var head = '';
     var name = nameEl ? nameEl.value.trim() : '';
-    if (name) text = 'From: ' + name + '\n' + msg;
+    if (name) head += 'From: ' + name + '\n';
+    if (email) head += 'Email: ' + email + '\n';
+    var payload = { sender: 'Portfolio Contact', text: (head + msg).slice(0, 2000) };
     sendBtn.disabled = true;
     setStatus('sending');
-    fetch(CHAT_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ sender: 'Portfolio Contact', text: text.slice(0, 2000) })
-    }).then(function () {
-      try { localStorage.setItem('helal-contact-last', String(Date.now())); } catch (e2) {}
-      form.reset();
-      setStatus('sent');
-    }).catch(function () {
-      setStatus('error');
-    }).finally(function () { sendBtn.disabled = false; });
+    function fail() { setStatus('error'); sendBtn.disabled = false; }
+    function send() {
+      fetch(CHAT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      }).then(function () {
+        try { localStorage.setItem('helal-contact-last', String(Date.now())); } catch (e2) {}
+        form.reset();
+        setStatus('sent');
+      }).catch(function () {
+        setStatus('error');
+      }).finally(function () { sendBtn.disabled = false; });
+    }
+    if (!file) { send(); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var url = String(reader.result);
+      payload.image = { data: url.slice(url.indexOf(',') + 1), type: file.type, name: file.name };
+      send();
+    };
+    reader.onerror = fail;
+    reader.readAsDataURL(file);
   });
 })();
 </script>
