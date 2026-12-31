@@ -880,7 +880,8 @@
       voiceReady: 'Voice message attached ({time}) — tap Send to send it.',
       voiceNoMic: "Microphone isn't available in this browser.",
       voiceDenied: 'Microphone access was denied — allow it to record.',
-      voiceTooBig: 'The voice message is too large — max 30 MB.'
+      voiceTooBig: 'The voice message is too large — max 30 MB.',
+      voiceHasDraft: 'Send or delete the current recording first.'
     },
     ar: {
       empty: 'اكتب رسالتك الأول.',
@@ -895,7 +896,8 @@
       voiceReady: 'تم إرفاق الرسالة الصوتية ({time}) — دوس إرسال.',
       voiceNoMic: 'الميكروفون مش متاح في المتصفح ده.',
       voiceDenied: 'تم رفض الوصول للميكروفون — اسمح بيه عشان تسجّل.',
-      voiceTooBig: 'الرسالة الصوتية كبيرة أوي — الحد الأقصى 30 ميجا.'
+      voiceTooBig: 'الرسالة الصوتية كبيرة أوي — الحد الأقصى 30 ميجا.',
+      voiceHasDraft: 'ابعت الريكورد الحالي أو احذفه الأول.'
     }
   };
   // Voice recording for visitors: tap the mic, tap again to stop. The
@@ -950,7 +952,9 @@
     setMicLabel();
     micBtn.addEventListener('click', function () {
       if (mediaRec) { stopRecording(); return; }
-      clearVoice(); // re-recording discards the previous preview
+      // WhatsApp: a finished draft stays until it is sent or discarded (✕) — starting a new recording never wipes it.
+      if (recBlob) { if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceHasDraft; return; }
+      clearVoice(); // no draft — reset the (empty) preview state before recording
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
         if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceNoMic;
         return;
