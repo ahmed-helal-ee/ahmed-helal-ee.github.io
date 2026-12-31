@@ -881,6 +881,7 @@
       voiceNoMic: "Microphone isn't available in this browser.",
       voiceDenied: 'Microphone access was denied — allow it to record.',
       voiceTooBig: 'The voice message is too large — max 30 MB.',
+      voiceEmpty: 'The recording came out empty — please try again.',
       voiceHasDraft: 'Send or delete the current recording first.'
     },
     ar: {
@@ -897,6 +898,7 @@
       voiceNoMic: 'الميكروفون مش متاح في المتصفح ده.',
       voiceDenied: 'تم رفض الوصول للميكروفون — اسمح بيه عشان تسجّل.',
       voiceTooBig: 'الرسالة الصوتية كبيرة أوي — الحد الأقصى 30 ميجا.',
+      voiceEmpty: 'الريكورد طلع فاضي — حاول تسجّل تاني.',
       voiceHasDraft: 'ابعت الريكورد الحالي أو احذفه الأول.'
     }
   };
@@ -972,6 +974,9 @@
           var blob = new Blob(recChunks, { type: recMime });
           var dur = Math.round((Date.now() - recStart) / 1000);
           mediaRec = null;
+          // A header-only blob (no audio frames at all) must never be
+          // kept or sent — say so instead of delivering an empty file.
+          if (!blob.size || blob.size < 100) { clearVoice(); if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceEmpty; return; }
           if (blob.size > 30 * 1024 * 1024) { clearVoice(); if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceTooBig; return; }
           // One attachment per message: a recording replaces a chosen file.
           try { imageEl.value = ''; } catch (e2) {}
@@ -1000,7 +1005,9 @@
           if (voiceStatus) voiceStatus.textContent = '';
           setMicLabel();
         };
-        mediaRec.start();
+        // Timeslice: audio flows in continuously, so even if the final
+        // chunk on stop is lost, the recording is never empty.
+        mediaRec.start(250);
         recStart = Date.now();
         micBtn.classList.add('rec');
         setMicLabel();
@@ -1221,6 +1228,7 @@
     var msg = msgEl.value.trim();
     var file = imageEl.files && imageEl.files[0];
     if (!msg && !file && !recBlob) { setStatus('empty'); msgEl.focus(); return; }
+    if (recBlob && (!recBlob.size || recBlob.size < 100)) { setStatus('voiceEmpty'); clearVoice(); return; }
     try {
       var last = Number(localStorage.getItem('helal-contact-last') || 0);
       if (Date.now() - last < 60000) { setStatus('wait'); return; }
