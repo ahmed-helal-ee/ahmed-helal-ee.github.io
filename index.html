@@ -1113,6 +1113,8 @@
         item.appendChild(p);
         item.appendChild(t);
         if (m.fileUrl) {
+          // Audio shows ONLY its player — no download link under it
+          // (a link means download it elsewhere and open it: a hassle).
           if (/\.(webm|m4a|mp3|ogg|wav|aac)$/i.test(m.fileName || '')) {
             var au2 = document.createElement('audio');
             au2.className = 'cf-reply-att';
@@ -1120,14 +1122,15 @@
             au2.preload = 'metadata';
             au2.src = m.fileUrl;
             item.appendChild(au2);
+          } else {
+            var fl = document.createElement('a');
+            fl.className = 'cf-file-link';
+            fl.href = m.fileUrl;
+            fl.target = '_blank';
+            fl.rel = 'noopener';
+            fl.textContent = '📎 ' + (m.fileName || 'Download file');
+            item.appendChild(fl);
           }
-          var fl = document.createElement('a');
-          fl.className = 'cf-file-link';
-          fl.href = m.fileUrl;
-          fl.target = '_blank';
-          fl.rel = 'noopener';
-          fl.textContent = '📎 ' + (m.fileName || 'Download file');
-          item.appendChild(fl);
         }
         if (m.likes > 0) {
           var heart = document.createElement('span');
