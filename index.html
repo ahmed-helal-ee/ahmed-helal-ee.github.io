@@ -222,6 +222,10 @@
   .cf-like .cf-like-n{font-size:12px;margin-left:3px}
   .cf-like-ro{font-size:15px;color:#f5c86b;padding:2px 6px 2px 0;line-height:1}
   .cf-file-link{display:block;font-size:13px;color:#f5c86b;text-decoration:none;margin:4px 0;word-break:break-all}
+  .cf-voice-row{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+  .contact-form .cf-mic-btn{border:1px solid rgba(245,200,107,.6);background:rgba(255,255,255,.06);color:#f5c86b;padding:10px 18px;font-size:14px}
+  .contact-form .cf-mic-btn.rec{background:#a83232;border-color:#a83232;color:#fff}
+  .cf-voice-status{font-size:13px;color:#e8c832}
   .cf-like-ro .cf-like-n{font-size:12px;margin-left:3px}
   footer{padding:34px 20px 44px;text-align:center;color:var(--muted);font-size:13px}
   footer .mono{font-size:12px}
@@ -568,6 +572,10 @@
         <input id="cfEmail" name="email" type="email" maxlength="120" data-i18n-ph="cf-email-ph" placeholder="Your email" autocomplete="email">
         <label for="cfImage" data-i18n="cf-file-l">Attach a file (optional, max 25 MB)</label>
         <input id="cfImage" name="image" type="file">
+        <div class="cf-voice-row">
+          <button type="button" id="cfMic" class="cf-mic-btn">🎙 Record a voice message</button>
+          <span id="cfVoiceStatus" class="cf-voice-status"></span>
+        </div>
         <textarea id="cfMsg" name="message" maxlength="1000" data-i18n-ph="cf-msg-ph" placeholder="Write your message..." aria-label="Your message"></textarea>
         <button type="submit" id="cfSend" data-i18n="cf-send">Send Message</button>
         <p class="form-status" id="cfStatus" role="status" aria-live="polite"></p>
@@ -854,7 +862,13 @@
       wait: 'You just sent a message — please wait a minute before sending another.',
       sending: 'Sending...',
       sent: 'Message sent — thank you! I will get back to you soon.',
-      error: "Couldn't send your message. Please try again or reach me by email."
+      error: "Couldn't send your message. Please try again or reach me by email.",
+      voiceRecord: '🎙 Record a voice message',
+      voiceStop: '■ Stop recording',
+      voiceReady: 'Voice message attached ({time}) — tap Send to send it.',
+      voiceNoMic: "Microphone isn't available in this browser.",
+      voiceDenied: 'Microphone access was denied — allow it to record.',
+      voiceTooBig: 'The voice message is too large — max 25 MB.'
     },
     ar: {
       empty: 'اكتب رسالتك الأول.',
@@ -863,9 +877,100 @@
       wait: 'بعت رسالة من شوية — استنى دقيقة قبل ما تبعت تانية.',
       sending: 'جارٍ الإرسال...',
       sent: 'تم إرسال رسالتك — شكرًا! هرد عليك قريب.',
-      error: 'تعذر إرسال الرسالة. حاول مرة أخرى أو راسلني بالإيميل.'
+      error: 'تعذر إرسال الرسالة. حاول مرة أخرى أو راسلني بالإيميل.',
+      voiceRecord: '🎙 سجّل رسالة صوتية',
+      voiceStop: '■ وقف التسجيل',
+      voiceReady: 'تم إرفاق الرسالة الصوتية ({time}) — دوس إرسال.',
+      voiceNoMic: 'الميكروفون مش متاح في المتصفح ده.',
+      voiceDenied: 'تم رفض الوصول للميكروفون — اسمح بيه عشان تسجّل.',
+      voiceTooBig: 'الرسالة الصوتية كبيرة أوي — الحد الأقصى 25 ميجا.'
     }
   };
+  // Voice recording for visitors: tap the mic, tap again to stop. The
+  // recording goes as a generic file attachment (payload.file, v6.7) —
+  // no backend change needed; one attachment per message.
+  var micBtn = document.getElementById('cfMic');
+  var voiceStatus = document.getElementById('cfVoiceStatus');
+  var mediaRec = null, recChunks = [], recStream = null, recTimer = null, recStart = 0;
+  var recBlob = null, recMime = '', recName = '';
+  var REC_MAX_S = 120;
+  function pickVoiceMime() {
+    if (!window.MediaRecorder) return '';
+    var cands = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    for (var i = 0; i < cands.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+    }
+    return '';
+  }
+  function voiceExt(mime) {
+    if ((mime || '').indexOf('mp4') !== -1) return '.m4a';
+    if ((mime || '').indexOf('ogg') !== -1) return '.ogg';
+    return '.webm';
+  }
+  function fmtDur(s) { var m = Math.floor(s / 60), ss = s % 60; return m + ':' + (ss < 10 ? '0' : '') + ss; }
+  function setMicLabel() { if (micBtn) micBtn.textContent = mediaRec ? STR[lang()].voiceStop : STR[lang()].voiceRecord; }
+  function clearVoice() {
+    recBlob = null; recMime = ''; recName = '';
+    if (voiceStatus) voiceStatus.textContent = '';
+    setMicLabel();
+  }
+  function stopTracks() {
+    if (recStream) { recStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); recStream = null; }
+  }
+  function stopRecording() {
+    if (recTimer) { clearInterval(recTimer); recTimer = null; }
+    if (micBtn) micBtn.classList.remove('rec');
+    if (mediaRec) { try { mediaRec.stop(); } catch (e) {} }
+  }
+  if (micBtn) {
+    setMicLabel();
+    micBtn.addEventListener('click', function () {
+      if (mediaRec) { stopRecording(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceNoMic;
+        return;
+      }
+      var mime = pickVoiceMime();
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        recStream = stream;
+        recChunks = [];
+        try { mediaRec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+        catch (e) { mediaRec = new MediaRecorder(stream); }
+        recMime = mediaRec.mimeType || mime || 'audio/webm';
+        mediaRec.ondataavailable = function (ev) { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+        mediaRec.onstop = function () {
+          stopTracks();
+          var blob = new Blob(recChunks, { type: recMime });
+          var dur = Math.round((Date.now() - recStart) / 1000);
+          mediaRec = null;
+          if (blob.size > 25 * 1024 * 1024) { clearVoice(); if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceTooBig; return; }
+          // One attachment per message: a recording replaces a chosen file.
+          try { imageEl.value = ''; } catch (e2) {}
+          var d = new Date();
+          function p2(n) { return (n < 10 ? '0' : '') + n; }
+          recName = 'voice-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + voiceExt(recMime);
+          recBlob = blob;
+          if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceReady.replace('{time}', fmtDur(dur));
+          setMicLabel();
+        };
+        mediaRec.start();
+        recStart = Date.now();
+        micBtn.classList.add('rec');
+        setMicLabel();
+        recTimer = setInterval(function () {
+          var s = Math.round((Date.now() - recStart) / 1000);
+          if (voiceStatus) voiceStatus.textContent = '● ' + fmtDur(s);
+          if (s >= REC_MAX_S) stopRecording();
+        }, 500);
+      }).catch(function () {
+        if (voiceStatus) voiceStatus.textContent = STR[lang()].voiceDenied;
+      });
+    });
+  }
+  // Choosing a file discards an attached recording (one attachment).
+  if (imageEl) imageEl.addEventListener('change', function () {
+    if (imageEl.files && imageEl.files[0]) clearVoice();
+  });
   var repliesBox = document.getElementById('cfReplies');
   var repliesList = document.getElementById('cfRepliesList');
   var threadBox = document.getElementById('cfThread');
@@ -942,6 +1047,14 @@
         item.appendChild(p);
         item.appendChild(t);
         if (m.fileUrl) {
+          if (/\.(webm|m4a|mp3|ogg|wav|aac)$/i.test(m.fileName || '')) {
+            var au2 = document.createElement('audio');
+            au2.className = 'cf-reply-att';
+            au2.controls = true;
+            au2.preload = 'metadata';
+            au2.src = m.fileUrl;
+            item.appendChild(au2);
+          }
           var fl = document.createElement('a');
           fl.className = 'cf-file-link';
           fl.href = m.fileUrl;
@@ -1047,14 +1160,14 @@
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     var msg = msgEl.value.trim();
-    if (!msg) { setStatus('empty'); msgEl.focus(); return; }
+    var file = imageEl.files && imageEl.files[0];
+    if (!msg && !file && !recBlob) { setStatus('empty'); msgEl.focus(); return; }
     try {
       var last = Number(localStorage.getItem('helal-contact-last') || 0);
       if (Date.now() - last < 60000) { setStatus('wait'); return; }
     } catch (e) {}
     var email = emailEl.value.trim();
     if (email && email.indexOf('@') === -1) { setStatus('badEmail'); emailEl.focus(); return; }
-    var file = imageEl.files && imageEl.files[0];
     if (file && file.size > 25 * 1024 * 1024) { setStatus('fileTooBig'); return; }
     var head = '';
     var name = nameEl ? nameEl.value.trim() : '';
@@ -1073,25 +1186,29 @@
       }).then(function () {
         try { localStorage.setItem('helal-contact-last', String(Date.now())); } catch (e2) {}
         form.reset();
+        clearVoice();
         setStatus('sent');
         loadThread();
       }).catch(function () {
         setStatus('error');
       }).finally(function () { sendBtn.disabled = false; });
     }
-    if (!file) { send(); return; }
+    var attBlob = file || recBlob;
+    if (!attBlob) { send(); return; }
     var reader = new FileReader();
     reader.onload = function () {
       var url = String(reader.result);
-      var att = { data: url.slice(url.indexOf(',') + 1), type: file.type, name: file.name };
+      var isRec = !file && !!recBlob;
+      var att = { data: url.slice(url.indexOf(',') + 1), type: isRec ? recMime : file.type, name: isRec ? recName : file.name };
       // Pictures keep the image path (thumbnail + image view in the app);
-      // any other file goes as a generic attachment (v6.7).
-      if ((file.type || '').indexOf('image/') === 0) payload.image = att;
+      // any other file — including a voice recording — goes as a generic
+      // attachment (v6.7).
+      if (!isRec && (file.type || '').indexOf('image/') === 0) payload.image = att;
       else payload.file = att;
       send();
     };
     reader.onerror = fail;
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(attBlob);
   });
   loadThread();
   setInterval(loadThread, 30000);
