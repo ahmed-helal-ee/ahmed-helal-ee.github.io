@@ -769,7 +769,7 @@
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ sender: 'Portfolio Visit', visitorId: vid, text: 'Someone opened your portfolio — ' + time + ' (Cairo). From: ' + from })
+        body: JSON.stringify({ sender: 'Portfolio Visit', visitorId: vid, text: 'Someone opened your portfolio — ' + time + ' Cairo time. From: ' + from })
       }).catch(function () {});
     } catch (e) {}
   }
