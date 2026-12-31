@@ -211,6 +211,7 @@
   .cf-reply:first-of-type{border-top:0;padding-top:2px}
   .cf-reply p{margin:0 0 4px;font-size:14px;color:#fff;white-space:pre-wrap;word-break:break-word}
   .cf-reply time{font-size:12px;color:rgba(255,255,255,.55)}
+  .cf-reply-att{max-width:100%;border-radius:6px;margin:4px 0;display:block}
   .cf-thread{margin-top:14px}
   .cf-msg{border-top:1px solid rgba(255,255,255,.12);padding:10px 0 2px}
   .cf-msg:first-of-type{border-top:0;padding-top:2px}
@@ -220,6 +221,7 @@
   .cf-like.liked{color:#f5c86b}
   .cf-like .cf-like-n{font-size:12px;margin-left:3px}
   .cf-like-ro{font-size:15px;color:#f5c86b;padding:2px 6px 2px 0;line-height:1}
+  .cf-file-link{display:block;font-size:13px;color:#f5c86b;text-decoration:none;margin:4px 0;word-break:break-all}
   .cf-like-ro .cf-like-n{font-size:12px;margin-left:3px}
   footer{padding:34px 20px 44px;text-align:center;color:var(--muted);font-size:13px}
   footer .mono{font-size:12px}
@@ -564,8 +566,8 @@
         <input id="cfName" name="name" type="text" maxlength="80" data-i18n-ph="cf-name-ph" placeholder="Your name" aria-label="Your name (optional)" autocomplete="name">
         <label for="cfEmail" data-i18n="cf-email-l">Your email (optional — so I can reply)</label>
         <input id="cfEmail" name="email" type="email" maxlength="120" data-i18n-ph="cf-email-ph" placeholder="Your email" autocomplete="email">
-        <label for="cfImage" data-i18n="cf-image-l">Attach a picture (optional, max 5 MB)</label>
-        <input id="cfImage" name="image" type="file" accept="image/*">
+        <label for="cfImage" data-i18n="cf-file-l">Attach a file (optional, max 25 MB)</label>
+        <input id="cfImage" name="image" type="file">
         <textarea id="cfMsg" name="message" maxlength="1000" data-i18n-ph="cf-msg-ph" placeholder="Write your message..." aria-label="Your message"></textarea>
         <button type="submit" id="cfSend" data-i18n="cf-send">Send Message</button>
         <p class="form-status" id="cfStatus" role="status" aria-live="polite"></p>
@@ -701,7 +703,7 @@
     "cf-name-ph":"اسمك",
     "cf-email-l":"بريدك الإلكتروني (اختياري — عشان أرد عليك)",
     "cf-email-ph":"بريدك الإلكتروني",
-    "cf-image-l":"أرفق صورة (اختياري، حد أقصى 5 ميجا)",
+    "cf-file-l":"أرفق ملف (اختياري، حد أقصى 25 ميجا)",
     "cf-msg-ph":"اكتب رسالتك...",
     "cf-send":"إرسال الرسالة",
     "cf-replies-h":"الردود على رسائلك",
@@ -848,7 +850,7 @@
     en: {
       empty: 'Please write your message first.',
       badEmail: 'Please enter a valid email address (or leave it empty).',
-      imageTooBig: 'The picture is too large — max 5 MB.',
+      fileTooBig: 'The file is too large — max 25 MB.',
       wait: 'You just sent a message — please wait a minute before sending another.',
       sending: 'Sending...',
       sent: 'Message sent — thank you! I will get back to you soon.',
@@ -857,7 +859,7 @@
     ar: {
       empty: 'اكتب رسالتك الأول.',
       badEmail: 'اكتب إيميل صحيح (أو سيب الخانة فاضية).',
-      imageTooBig: 'الصورة كبيرة أوي — الحد الأقصى 5 ميجا.',
+      fileTooBig: 'الملف كبير أوي — الحد الأقصى 25 ميجا.',
       wait: 'بعت رسالة من شوية — استنى دقيقة قبل ما تبعت تانية.',
       sending: 'جارٍ الإرسال...',
       sent: 'تم إرسال رسالتك — شكرًا! هرد عليك قريب.',
@@ -939,6 +941,15 @@
         t.textContent = fmtTime(m.time);
         item.appendChild(p);
         item.appendChild(t);
+        if (m.fileUrl) {
+          var fl = document.createElement('a');
+          fl.className = 'cf-file-link';
+          fl.href = m.fileUrl;
+          fl.target = '_blank';
+          fl.rel = 'noopener';
+          fl.textContent = '📎 ' + (m.fileName || 'Download file');
+          item.appendChild(fl);
+        }
         if (m.likes > 0) {
           var heart = document.createElement('span');
           heart.className = 'cf-like-ro';
@@ -965,6 +976,33 @@
       t.textContent = fmtTime(r.time);
       item.appendChild(p);
       item.appendChild(t);
+      if (r.attType === 'image' && r.attUrl) {
+        var al = document.createElement('a');
+        al.href = r.attUrl;
+        al.target = '_blank';
+        al.rel = 'noopener';
+        var im = document.createElement('img');
+        im.className = 'cf-reply-att';
+        im.src = r.attUrl;
+        im.alt = r.attName || '';
+        al.appendChild(im);
+        item.appendChild(al);
+      } else if (r.attType === 'file' && r.attUrl) {
+        var fl2 = document.createElement('a');
+        fl2.className = 'cf-file-link';
+        fl2.href = r.attUrl;
+        fl2.target = '_blank';
+        fl2.rel = 'noopener';
+        fl2.textContent = '📎 ' + (r.attName || 'Download file');
+        item.appendChild(fl2);
+      } else if (r.attType === 'audio' && r.attUrl) {
+        var au = document.createElement('audio');
+        au.className = 'cf-reply-att';
+        au.controls = true;
+        au.preload = 'metadata';
+        au.src = r.attUrl;
+        item.appendChild(au);
+      }
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cf-like' + (r.likedByMe ? ' liked' : '');
@@ -1017,7 +1055,7 @@
     var email = emailEl.value.trim();
     if (email && email.indexOf('@') === -1) { setStatus('badEmail'); emailEl.focus(); return; }
     var file = imageEl.files && imageEl.files[0];
-    if (file && file.size > 5 * 1024 * 1024) { setStatus('imageTooBig'); return; }
+    if (file && file.size > 25 * 1024 * 1024) { setStatus('fileTooBig'); return; }
     var head = '';
     var name = nameEl ? nameEl.value.trim() : '';
     if (name) head += 'From: ' + name + '\n';
@@ -1045,7 +1083,11 @@
     var reader = new FileReader();
     reader.onload = function () {
       var url = String(reader.result);
-      payload.image = { data: url.slice(url.indexOf(',') + 1), type: file.type, name: file.name };
+      var att = { data: url.slice(url.indexOf(',') + 1), type: file.type, name: file.name };
+      // Pictures keep the image path (thumbnail + image view in the app);
+      // any other file goes as a generic attachment (v6.7).
+      if ((file.type || '').indexOf('image/') === 0) payload.image = att;
+      else payload.file = att;
       send();
     };
     reader.onerror = fail;
