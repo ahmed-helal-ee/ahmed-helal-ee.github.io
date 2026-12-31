@@ -765,12 +765,42 @@
       var now = new Date();
       var time = now.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       var from = document.referrer ? document.referrer : 'direct link';
-      fetch('https://script.google.com/macros/s/AKfycbxpJzixzrN1bN9QZD0TXH0NwmoLUtzzGLRV_4dnX-HTe79IYq4lUG_FrvkVWL89PmH4NA/exec', {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ sender: 'Portfolio Visit', visitorId: vid, text: 'Someone opened your portfolio — ' + time + ' Cairo time. From: ' + from })
-      }).catch(function () {});
+      function sendPing(loc) {
+        var text = 'Someone opened your portfolio — ' + time + ' Cairo time. From: ' + from;
+        if (loc) text += '. Location: ' + loc;
+        fetch('https://script.google.com/macros/s/AKfycbxpJzixzrN1bN9QZD0TXH0NwmoLUtzzGLRV_4dnX-HTe79IYq4lUG_FrvkVWL89PmH4NA/exec', {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ sender: 'Portfolio Visit', visitorId: vid, text: text })
+        }).catch(function () {});
+      }
+      /* Visitor location (Ahmed, 2026-12-31): IP-based lookup via ipwho.is
+       * (free, no key, HTTPS). City + region (governorate) + country, e.g.
+       * "Alexandria, Alexandria Governorate, Egypt". If the lookup fails or
+       * takes longer than 2.5s, the ping still goes out without a location. */
+      var locDone = false;
+      function locFinish(loc) {
+        if (locDone) return;
+        locDone = true;
+        sendPing(loc);
+      }
+      try {
+        var ctrl = new AbortController();
+        var locTimer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} locFinish(''); }, 2500);
+        fetch('https://ipwho.is/', { signal: ctrl.signal })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            clearTimeout(locTimer);
+            if (!d || !d.success) { locFinish(''); return; }
+            var parts = [];
+            if (d.city) parts.push(d.city);
+            if (d.region && d.region !== d.city) parts.push(d.region);
+            if (d.country) parts.push(d.country);
+            locFinish(parts.join(', '));
+          })
+          .catch(function () { clearTimeout(locTimer); locFinish(''); });
+      } catch (e) { locFinish(''); }
     } catch (e) {}
   }
   if (document.readyState === 'complete') ping();
